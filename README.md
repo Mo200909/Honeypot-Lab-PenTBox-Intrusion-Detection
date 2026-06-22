@@ -104,7 +104,6 @@ Intrusion attempts appear with:
 - Kali Linux (RDP: kali)
 - PenTBox 1.8 (Ruby-based penetration testing framework)
 - Windows Server 2019 (RDP: target) — attacker machine
-- LCPS Cyber Virtual Environment
 
 ---
 
