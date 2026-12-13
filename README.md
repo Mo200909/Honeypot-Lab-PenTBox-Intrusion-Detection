@@ -1,112 +1,75 @@
-# Honeypot-Lab-PenTBox-Intrusion-Detection
-Deployed a honeypot on Kali Linux using PenTBox to simulate a vulnerable service and capture intrusion attempts from a remote Windows machine.
+# Honeypot Lab: PenTBox HTTP Honeypot
 
+Ran PenTBox's low-interaction HTTP honeypot on Kali Linux and sent it one browser visit from a Windows machine on the same network, to see what a basic honeypot records.
 
-# Honeypot Lab — PenTBox Intrusion Detection
+**Scope:** one test visit from a machine I controlled. No real attack traffic was captured.
 
-Deployed a honeypot on Kali Linux using PenTBox to simulate a vulnerable service and capture intrusion attempts from a remote Windows machine.
+## Lab
 
----
+| Role | System | IP |
+|---|---|---|
+| Honeypot | Kali Linux, PenTBox 1.8 (Ruby 3.3.8) | 10.0.0.109 |
+| Test client | Windows (User-Agent: Windows NT 10.0), Firefox 151 | 10.0.0.62 |
 
-## Setup & Installation
+## Setup
 
-**Step 1 — Update Kali and install dependencies:**
 ```bash
 sudo apt update && sudo apt upgrade
-```
-
-**Step 2 — Clone PenTBox from GitHub:**
-```bash
 git clone https://github.com/technicaldada/pentbox
-```
-
-**Step 3 — Navigate and extract:**
-```bash
 cd pentbox
 tar -zxvf pentbox.tar.gz
 cd pentbox-1.8
-```
-
-**Step 4 — Run PenTBox with root privileges:**
-```bash
 sudo ./pentbox.rb
 ```
 
----
+PenTBox menu: `2` Network tools → `3` Honeypot → `1` Fast Auto Configuration.
 
-## Honeypot Configuration
+The honeypot reported: `HONEYPOT ACTIVATED ON PORT 80 (2026-06-09 23:54:19 -0400)`.
 
-**From the PenTBox menu:**
-1. Select `2` → Network Tools
-2. Select `3` → Honeypot
-3. Select `1` → Fast Auto Configuration
-4. Honeypot activates on **Port 80**
+## Test
 
----
+From the Windows machine, opened `http://10.0.0.109` in a browser.
 
-## Testing the Honeypot
+## Results
 
-**Step 1 — Get your Kali IP:**
-```bash
-hostname -I
-```
+**Browser side:** the page showed "Access denied / IP Address login failed" and the timestamp `2026-06-09 23:54:19 -0400`. That timestamp matches when the honeypot started, not when the visit happened, so the fake page seems to show a fixed time.
 
-**Step 2 — From Windows Server, open Chrome and enter:**
-```
-http://[your-kali-ip]
-```
+**Honeypot side:** that one page load produced 2 log entries:
 
-**Step 3 — Observe honeypot response:**
-- Browser shows **"Access denied"** and "IP Address login failed"
-- Timestamp of access attempt logged
+| Time (-0400) | Source | Request |
+|---|---|---|
+| 2026-06-10 00:02:10 | 10.0.0.62:53423 | `GET / HTTP/1.1` |
+| 2026-06-10 00:02:13 | 10.0.0.62:53425 | `GET /favicon.ico HTTP/1.1` |
 
-**Step 4 — Check honeypot terminal:**
-Intrusion attempts appear with:
-- Source IP and port
-- HTTP request method (GET)
-- Timestamp
-- User-Agent and full HTTP headers
-- Request path
+Each entry has the source IP and port, a timestamp, the request line and all request headers, including the User-Agent.
 
----
+## Findings
 
-## Lab Results
+1. **One visit can produce several "intrusion attempts."** The browser fetched `/favicon.ico` by itself, so PenTBox logged 2 entries for 1 page load. Counting log entries is not the same as counting visitors.
+2. **PenTBox calls every connection an intrusion.** The log says "INTRUSION ATTEMPT DETECTED" for an ordinary page load. On a real network, any visit, scan or crawler would look the same.
+3. **The fake page doesn't change.** It shows the honeypot's start time, not the visit time. An attacker who loads the page twice could notice that.
 
-| Component | Result |
-|-----------|--------|
-| Honeypot activation | Port 80 running successfully |
-| Windows access attempt | Access denied response returned |
-| Intrusion logging | Multiple attempts captured with full headers |
-| Detection accuracy | 100% — all access attempts logged |
----
+## Limitations
 
-## What I Learned
+- The only traffic was 1 benign visit from my own machine, not an attack.
+- I sent no scans, brute-force attempts or exploit payloads.
+- Only port 80 and the Fast Auto settings were tested.
+- Logs were read in the terminal. They weren't saved to a file or sent to a SIEM.
 
-- How honeypots work as deception-based security tools to detect intrusions
-- How to deploy and configure PenTBox on Kali Linux
-- How to capture and analyze intrusion attempt data (IP, port, HTTP headers, user-agent)
-- How honeypots log attacker behavior without harming the real network
+## Evidence
 
----
+[`HoneyPOT  LAB.pdf`](HoneyPOT%20%20LAB.pdf), 4 pages:
+1. Browser showing the fake "Access denied" page
+2. PenTBox terminal showing the activation line and the 2 logged requests
+3. PenTBox Network tools menu and Honeypot options
+4. PenTBox main menu
 
-## PenTBox Features Used
+## What I learned
 
-**PenTBox** is an open-source security toolkit with:
-- Network Tools (port scanner, banner grabbing, DNS enumeration, **honeypot**)
-- Cryptography Tools (hashing, Base64, password generator)
-- Web Tools (HTTP brute force, DoS simulator)
-- Other utilities (system info gathering)
-
----
-
-## Tools & Environment
-
-- Kali Linux (RDP: kali)
-- PenTBox 1.8 (Ruby-based penetration testing framework)
-- Windows Server 2019 (RDP: target) — attacker machine
-
----
+- How a low-interaction honeypot works: it listens on a port, serves a fake response and logs whatever connects.
+- What one HTTP request contains: request line, Host, User-Agent and other headers.
+- Why raw honeypot hit counts need context: browsers send extra requests, and the tool labels every hit as an intrusion.
 
 ## Author
 
-Mofolorunsho Adeleke — [github.com/Mo200909](https://github.com/Mo200909)
+Mofolorunsho Adeleke · [github.com/Mo200909](https://github.com/Mo200909)
